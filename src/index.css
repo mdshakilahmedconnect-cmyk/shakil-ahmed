@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #071920;
+  --color-gold: #5eead4;
+  --color-paper: #061318;
+  --color-card: #0c232d;
+  --color-ink: #eaf6f8;
+  --color-mute: #a3c2ca;
+  --color-emerald-accent: #5eead4;
+  --color-border-soft: rgba(165, 243, 252, 0.18);
+  --color-tag-soft: rgba(45, 212, 191, 0.12);
+  --color-cta-copy: #cde4ea;
+  --font-display: "Bricolage Grotesque", sans-serif;
+  --font-body: "Figtree", sans-serif;
+  --shadow-chip: 0 12px 36px rgba(0, 0, 0, 0.38);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.65;
+    background-color: #061318;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 15% 8%, rgba(20, 120, 138, 0.32), transparent 60%),
+      radial-gradient(ellipse 70% 45% at 88% 30%, rgba(255, 255, 255, 0.08), transparent 55%),
+      radial-gradient(ellipse 75% 55% at 20% 65%, rgba(15, 118, 110, 0.25), transparent 60%),
+      radial-gradient(ellipse 80% 50% at 82% 88%, rgba(22, 78, 99, 0.35), transparent 65%),
+      linear-gradient(180deg, #051016 0%, #091e27 48%, #040d12 100%);
+    background-attachment: fixed;
+    color: var(--color-ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    line-height: 1.15;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+  }
+}
