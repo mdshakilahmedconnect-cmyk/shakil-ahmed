@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Award,
   Briefcase,
+  ChevronRight,
   Clapperboard,
   GraduationCap,
   Mail,
@@ -13,6 +14,7 @@ import {
 import { ChatDotsGlyph, MessengerGlyph, SkillIcon, WhatsAppGlyph } from './components/SkillIcon';
 import {
   ALL_WORK_CATEGORY_ORDER,
+  ALL_WORK_PREVIEW_LIMITS,
   EDUCATION,
   EXPERIENCE,
   FOOTER_EXPLORE,
@@ -82,23 +84,185 @@ export default function App() {
     return ['All', ...unique];
   }, [projects]);
 
+  const groupedAllProjects = useMemo(() => {
+    const groups = new Map<string, ProjectItem[]>();
+    for (const item of projects) {
+      const list = groups.get(item.category);
+      if (list) {
+        list.push(item);
+      } else {
+        groups.set(item.category, [item]);
+      }
+    }
+
+    const rank = (category: string) => {
+      const idx = ALL_WORK_CATEGORY_ORDER.indexOf(category);
+      return idx === -1 ? ALL_WORK_CATEGORY_ORDER.length : idx;
+    };
+
+    return Array.from(groups.entries())
+      .sort(([catA], [catB]) => rank(catA) - rank(catB))
+      .map(([category, items]) => {
+        const limit = ALL_WORK_PREVIEW_LIMITS[category];
+        const visible = typeof limit === 'number' ? items.slice(0, limit) : items;
+        return { category, visible, total: items.length };
+      });
+  }, [projects]);
+
   const filteredProjects = useMemo(() => {
     if (activeCategory === 'All') {
-      const rank = (category: string) => {
-        const idx = ALL_WORK_CATEGORY_ORDER.indexOf(category);
-        return idx === -1 ? ALL_WORK_CATEGORY_ORDER.length : idx;
-      };
-      return projects
-        .map((item, idx) => ({ item, idx }))
-        .sort((a, b) => rank(a.item.category) - rank(b.item.category) || a.idx - b.idx)
-        .map(({ item }) => item);
+      return groupedAllProjects.flatMap((group) => group.visible);
     }
     return projects.filter((item) => item.category === activeCategory);
-  }, [activeCategory, projects]);
+  }, [activeCategory, groupedAllProjects, projects]);
+
+  const handleCategorySelect = (category: string, scrollToWork = false) => {
+    setActiveCategory(category);
+    setActiveSubbar(category === 'All' ? '' : category);
+    if (scrollToWork) {
+      document.getElementById('work')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
 
   const handleSubbarSelect = (category: string) => {
-    setActiveCategory(category);
-    setActiveSubbar(category);
+    handleCategorySelect(category);
+  };
+
+  const renderProjectCard = (project: ProjectItem, index: number) => {
+    const videoId = getYouTubeId(project.link);
+    const driveVideoId =
+      !project.video &&
+      (!project.image || project.category === 'Motion and Head Talking')
+        ? getGoogleDriveId(project.link)
+        : null;
+    const facebookEmbedUrl =
+      !project.video && !project.image && !videoId && !driveVideoId
+        ? getFacebookVideoEmbedUrl(project.link)
+        : null;
+    const showExternalLink =
+      !project.video &&
+      !videoId &&
+      !driveVideoId &&
+      !facebookEmbedUrl &&
+      isSafeHttpsUrl(project.link);
+
+    const cardKey = `${project.category}-${project.title}-${index}`;
+    const isPlaying = Boolean(playingKeys[cardKey]);
+
+    return (
+      <article
+        key={cardKey}
+        className="flex h-full flex-col overflow-hidden rounded-[12px] border border-cyan-100/20 bg-gradient-to-br from-white/[0.09] via-[#0c2631]/70 to-[#06141b]/85 shadow-chip backdrop-blur-md transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-cyan-200/55 hover:shadow-[0_18px_42px_rgba(45,212,191,0.18)]"
+      >
+        {project.video ? (
+          <video
+            src={project.video}
+            poster={project.image}
+            controls
+            preload="metadata"
+            playsInline
+            className="block aspect-video w-full bg-[#091c24] object-contain"
+          />
+        ) : (videoId || driveVideoId) && project.image && !isPlaying ? (
+          <button
+            type="button"
+            onClick={() =>
+              setPlayingKeys((prev) => ({ ...prev, [cardKey]: true }))
+            }
+            aria-label={`Play ${project.title}`}
+            className="group relative block aspect-video w-full cursor-pointer overflow-hidden border-0 bg-[#051218] p-0"
+          >
+            <img
+              src={project.image}
+              alt={project.title}
+              loading="lazy"
+              className="block h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+            {driveVideoId ? (
+              <span className="absolute inset-0 bg-black/10 transition-colors group-hover:bg-black/25">
+                <span className="absolute top-[32.8%] left-1/2 flex h-[18.5%] w-[15.2%] -translate-x-1/2 items-center justify-center rounded-[10px] border-[1.5px] border-cyan-200/80 bg-[#061820]/95 text-gold shadow-[0_0_24px_rgba(45,212,191,0.45)] transition-transform group-hover:scale-105">
+                  <Play className="ml-[2px] h-[55%] w-[55%] fill-current" aria-hidden="true" />
+                </span>
+              </span>
+            ) : (
+              <span className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors group-hover:bg-black/35">
+                <span className="flex h-[56px] w-[56px] items-center justify-center rounded-full border border-cyan-200/70 bg-[#061820]/80 text-gold shadow-[0_0_24px_rgba(45,212,191,0.45)] backdrop-blur-sm transition-transform group-hover:scale-110">
+                  <Play className="ml-[3px] h-[24px] w-[24px] fill-current" aria-hidden="true" />
+                </span>
+              </span>
+            )}
+          </button>
+        ) : videoId ? (
+          <iframe
+            src={`https://www.youtube.com/embed/${videoId}${isPlaying ? '?autoplay=1' : ''}`}
+            title={project.title}
+            loading="lazy"
+            allow="autoplay; encrypted-media; picture-in-picture"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            className="block aspect-video w-full border-0 bg-[#051218]"
+          />
+        ) : driveVideoId ? (
+          <iframe
+            src={`https://drive.google.com/file/d/${driveVideoId}/preview`}
+            title={project.title}
+            loading="lazy"
+            allow="autoplay; fullscreen"
+            allowFullScreen
+            className="block aspect-video w-full border-0 bg-[#051218]"
+          />
+        ) : facebookEmbedUrl ? (
+          <iframe
+            src={facebookEmbedUrl}
+            title={project.title}
+            loading="lazy"
+            allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+            allowFullScreen
+            className="block aspect-video w-full border-0 bg-[#051218]"
+          />
+        ) : project.image ? (
+          <a
+            href={isSafeHttpsUrl(project.link) ? project.link : project.image}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block aspect-video w-full overflow-hidden bg-[#0a2029]/90"
+          >
+            <img
+              src={project.image}
+              alt={project.title}
+              loading="lazy"
+              className="block h-full w-full object-contain"
+            />
+          </a>
+        ) : (
+          <div className="grid aspect-video w-full place-items-center bg-[#09212b] text-gold">
+            {project.category}
+          </div>
+        )}
+        <div className="flex flex-1 flex-col p-[16px]">
+          <h3 className="mb-[8px] font-display text-[1.12em] font-bold leading-[1.2] text-white">
+            {project.title}
+          </h3>
+          {project.description && (
+            <p className="mb-[8px] text-[#c7dde4]">{project.description}</p>
+          )}
+          <p className="mt-auto border-t border-cyan-100/15 pt-[10px] text-[14px] text-[#d6edf3]">
+            <b className="text-gold">My role: </b>
+            {project.role}
+          </p>
+          {showExternalLink && !project.image && (
+            <a
+              href={project.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-[12px] mr-[8px] mb-[8px] inline-block self-start rounded-[6px] bg-gradient-to-r from-[#2dd4bf] to-[#67e8f9] px-[22px] py-[11px] font-semibold text-[#04161e] no-underline"
+            >
+              View work
+            </a>
+          )}
+        </div>
+      </article>
+    );
   };
 
   const handleScrollToTop = () => {
@@ -264,7 +428,7 @@ export default function App() {
                 <button
                   key={category}
                   type="button"
-                  onClick={() => setActiveCategory(category)}
+                  onClick={() => handleCategorySelect(category)}
                   className={`cursor-pointer whitespace-nowrap rounded-[30px] border px-[18px] py-[8px] font-body text-[15px] font-semibold transition-all duration-200 hover:-translate-y-0.5 ${
                     isActive
                       ? 'border-cyan-200/70 bg-gradient-to-r from-[#2dd4bf] to-[#67e8f9] text-[#04161e] shadow-[0_0_20px_rgba(45,212,191,0.3)]'
@@ -277,148 +441,46 @@ export default function App() {
             })}
           </div>
 
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-[22px]">
-            {filteredProjects.length > 0 ? (
-              filteredProjects.map((project, index) => {
-                const videoId = getYouTubeId(project.link);
-                const driveVideoId =
-                  !project.video &&
-                  (!project.image || project.category === 'Motion and Head Talking')
-                    ? getGoogleDriveId(project.link)
-                    : null;
-                const facebookEmbedUrl =
-                  !project.video && !project.image && !videoId && !driveVideoId
-                    ? getFacebookVideoEmbedUrl(project.link)
-                    : null;
-                const showExternalLink =
-                  !project.video &&
-                  !videoId &&
-                  !driveVideoId &&
-                  !facebookEmbedUrl &&
-                  isSafeHttpsUrl(project.link);
-
-                const cardKey = `${project.title}-${index}`;
-                const isPlaying = Boolean(playingKeys[cardKey]);
-
+          {activeCategory === 'All' ? (
+            <div className="space-y-[44px]">
+              {groupedAllProjects.map(({ category, visible, total }) => {
+                const hasMore = visible.length < total;
                 return (
-                  <article
-                    key={cardKey}
-                    className="flex h-full flex-col overflow-hidden rounded-[12px] border border-cyan-100/20 bg-gradient-to-br from-white/[0.09] via-[#0c2631]/70 to-[#06141b]/85 shadow-chip backdrop-blur-md transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-cyan-200/55 hover:shadow-[0_18px_42px_rgba(45,212,191,0.18)]"
-                  >
-                    {project.video ? (
-                      <video
-                        src={project.video}
-                        poster={project.image}
-                        controls
-                        preload="metadata"
-                        playsInline
-                        className="block aspect-video w-full bg-[#091c24] object-contain"
-                      />
-                    ) : (videoId || driveVideoId) && project.image && !isPlaying ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPlayingKeys((prev) => ({ ...prev, [cardKey]: true }))
-                        }
-                        aria-label={`Play ${project.title}`}
-                        className="group relative block aspect-video w-full cursor-pointer overflow-hidden border-0 bg-[#051218] p-0"
-                      >
-                        <img
-                          src={project.image}
-                          alt={project.title}
-                          loading="lazy"
-                          className="block h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                        {driveVideoId ? (
-                          <span className="absolute inset-0 bg-black/10 transition-colors group-hover:bg-black/25">
-                            <span className="absolute top-[32.8%] left-1/2 flex h-[18.5%] w-[15.2%] -translate-x-1/2 items-center justify-center rounded-[10px] border-[1.5px] border-cyan-200/80 bg-[#061820]/95 text-gold shadow-[0_0_24px_rgba(45,212,191,0.45)] transition-transform group-hover:scale-105">
-                              <Play className="ml-[2px] h-[55%] w-[55%] fill-current" aria-hidden="true" />
-                            </span>
-                          </span>
-                        ) : (
-                          <span className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors group-hover:bg-black/35">
-                            <span className="flex h-[56px] w-[56px] items-center justify-center rounded-full border border-cyan-200/70 bg-[#061820]/80 text-gold shadow-[0_0_24px_rgba(45,212,191,0.45)] backdrop-blur-sm transition-transform group-hover:scale-110">
-                              <Play className="ml-[3px] h-[24px] w-[24px] fill-current" aria-hidden="true" />
-                            </span>
-                          </span>
-                        )}
-                      </button>
-                    ) : videoId ? (
-                      <iframe
-                        src={`https://www.youtube.com/embed/${videoId}${isPlaying ? '?autoplay=1' : ''}`}
-                        title={project.title}
-                        loading="lazy"
-                        allow="autoplay; encrypted-media; picture-in-picture"
-                        allowFullScreen
-                        referrerPolicy="strict-origin-when-cross-origin"
-                        className="block aspect-video w-full border-0 bg-[#051218]"
-                      />
-                    ) : driveVideoId ? (
-                      <iframe
-                        src={`https://drive.google.com/file/d/${driveVideoId}/preview`}
-                        title={project.title}
-                        loading="lazy"
-                        allow="autoplay; fullscreen"
-                        allowFullScreen
-                        className="block aspect-video w-full border-0 bg-[#051218]"
-                      />
-                    ) : facebookEmbedUrl ? (
-                      <iframe
-                        src={facebookEmbedUrl}
-                        title={project.title}
-                        loading="lazy"
-                        allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-                        allowFullScreen
-                        className="block aspect-video w-full border-0 bg-[#051218]"
-                      />
-                    ) : project.image ? (
-                      <a
-                        href={isSafeHttpsUrl(project.link) ? project.link : project.image}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block aspect-video w-full overflow-hidden bg-[#0a2029]/90"
-                      >
-                        <img
-                          src={project.image}
-                          alt={project.title}
-                          loading="lazy"
-                          className="block h-full w-full object-contain"
-                        />
-                      </a>
-                    ) : (
-                      <div className="grid aspect-video w-full place-items-center bg-[#09212b] text-gold">
-                        {project.category}
-                      </div>
-                    )}
-                    <div className="flex flex-1 flex-col p-[16px]">
-                      <h3 className="mb-[8px] font-display text-[1.12em] font-bold leading-[1.2] text-white">
-                        {project.title}
+                  <div key={category}>
+                    <div className="mb-[16px] flex flex-wrap items-center justify-between gap-[12px] border-b border-cyan-100/15 pb-[10px]">
+                      <h3 className="font-display text-[1.25rem] font-bold leading-[1.2] text-white">
+                        {category}
+                        <span className="ml-[8px] text-[14px] font-medium text-[#8eb6c2]">
+                          ({total})
+                        </span>
                       </h3>
-                      {project.description && (
-                        <p className="mb-[8px] text-[#c7dde4]">{project.description}</p>
-                      )}
-                      <p className="mt-auto border-t border-cyan-100/15 pt-[10px] text-[14px] text-[#d6edf3]">
-                        <b className="text-gold">My role: </b>
-                        {project.role}
-                      </p>
-                      {showExternalLink && !project.image && (
-                        <a
-                          href={project.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-[12px] mr-[8px] mb-[8px] inline-block self-start rounded-[6px] bg-gradient-to-r from-[#2dd4bf] to-[#67e8f9] px-[22px] py-[11px] font-semibold text-[#04161e] no-underline"
+                      {hasMore && (
+                        <button
+                          type="button"
+                          onClick={() => handleCategorySelect(category, true)}
+                          className="inline-flex cursor-pointer items-center gap-[4px] bg-transparent p-0 text-[14px] font-semibold text-gold transition-colors hover:text-white"
                         >
-                          View work
-                        </a>
+                          <span>View all {total}</span>
+                          <ChevronRight className="h-[16px] w-[16px]" aria-hidden="true" />
+                        </button>
                       )}
                     </div>
-                  </article>
+                    <div className="grid grid-cols-1 gap-[22px] sm:grid-cols-2 lg:grid-cols-3">
+                      {visible.map((project, index) => renderProjectCard(project, index))}
+                    </div>
+                  </div>
                 );
-              })
-            ) : (
-              <p className="text-mute">Work in this category is coming soon.</p>
-            )}
-          </div>
+              })}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-[22px] sm:grid-cols-2 lg:grid-cols-3">
+              {filteredProjects.length > 0 ? (
+                filteredProjects.map((project, index) => renderProjectCard(project, index))
+              ) : (
+                <p className="text-mute">Work in this category is coming soon.</p>
+              )}
+            </div>
+          )}
         </div>
       </section>
 

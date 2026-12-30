@@ -122,6 +122,16 @@ export const ALL_WORK_CATEGORY_ORDER = [
   'Behind the Scenes',
 ];
 
+// Card limits for the default "All" view (3 cards per row on desktop).
+// Documentary, Success Story, and Advertisement show all items.
+export const ALL_WORK_PREVIEW_LIMITS: Record<string, number> = {
+  'Poster & Thumbnail': 9, // 3 rows
+  'Motion and Head Talking': 3, // 1 row
+  'Short Film & Project': 3, // 1 row
+  'Graphic Design': 6, // 2 rows
+  'Behind the Scenes': 9, // 3 rows
+};
+
 export const SERVICES: ServiceItem[] = [
   {
     title: 'Cinematography',
@@ -605,6 +615,15 @@ export const INITIAL_PROJECTS: ProjectItem[] = [
     role: 'All',
     link: 'https://youtu.be/54dnEzFvd-k',
     description: '',
+  },
+  {
+    title: 'Water Bottle Promotion (Motion Edit)',
+    category: 'Motion and Head Talking',
+    role: 'Claude',
+    link: '',
+    description: '',
+    video: '/assets/aistudio/water_bottle_synced_v3_e80e096d.mp4',
+    image: '/images/water-bottle-motion-poster.jpg',
   },
   {
     title: "3rd Reunion — Sheikh's Speech (As-Sunnah)",
