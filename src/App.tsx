@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Clapperboard,
   GraduationCap,
+  Loader2,
   Mail,
   Menu,
   Phone,
@@ -42,6 +43,7 @@ interface ActiveVideoState {
   videoId: string | null;
   driveVideoId: string | null;
   facebookEmbedUrl: string | null;
+  thumbSrc: string | null;
 }
 
 export default function App() {
@@ -49,6 +51,7 @@ export default function App() {
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [activeSubbar, setActiveSubbar] = useState<string>('');
   const [activeVideo, setActiveVideo] = useState<ActiveVideoState | null>(null);
+  const [modalMediaReady, setModalMediaReady] = useState<boolean>(false);
   const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
   const [contactMenuOpen, setContactMenuOpen] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
@@ -188,7 +191,8 @@ export default function App() {
     const thumbSrc = autoThumbUrl && !failedThumbs[cardKey] ? autoThumbUrl : null;
 
     const handleOpenVideo = () => {
-      setActiveVideo({ project, videoId, driveVideoId, facebookEmbedUrl });
+      setModalMediaReady(false);
+      setActiveVideo({ project, videoId, driveVideoId, facebookEmbedUrl, thumbSrc });
     };
 
     return (
@@ -872,7 +876,24 @@ export default function App() {
                 <X className="h-[20px] w-[20px]" aria-hidden="true" />
               </button>
             </div>
-            <div className="w-full bg-black">
+            <div className="relative aspect-video w-full overflow-hidden bg-[radial-gradient(ellipse_at_center,rgba(45,212,191,0.2),#061820_75%)]">
+              {/* Instant cached thumbnail & subtle spinner so there is never a blank black screen */}
+              {!modalMediaReady && (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  {activeVideo.thumbSrc && (
+                    <img
+                      src={activeVideo.thumbSrc}
+                      alt=""
+                      aria-hidden="true"
+                      className="h-full w-full object-cover brightness-75"
+                    />
+                  )}
+                  <span className="absolute flex h-[56px] w-[56px] items-center justify-center rounded-full border border-cyan-200/60 bg-[#061820]/80 text-gold shadow-[0_0_24px_rgba(45,212,191,0.45)] backdrop-blur-sm">
+                    <Loader2 className="h-[26px] w-[26px] animate-spin" aria-hidden="true" />
+                  </span>
+                </div>
+              )}
+
               {activeVideo.project.video ? (
                 <video
                   key={activeVideo.project.video}
@@ -880,8 +901,13 @@ export default function App() {
                   poster={activeVideo.project.image}
                   controls
                   autoPlay
+                  preload="auto"
                   playsInline
-                  className="block max-h-[76vh] w-full bg-black object-contain"
+                  onLoadedData={() => setModalMediaReady(true)}
+                  onCanPlay={() => setModalMediaReady(true)}
+                  className={`relative z-[1] block h-full w-full bg-[#061820] object-contain transition-opacity duration-200 ${
+                    modalMediaReady ? 'opacity-100' : 'opacity-0'
+                  }`}
                 />
               ) : activeVideo.videoId ? (
                 <iframe
@@ -891,7 +917,10 @@ export default function App() {
                   allow="autoplay; encrypted-media; picture-in-picture"
                   allowFullScreen
                   referrerPolicy="strict-origin-when-cross-origin"
-                  className="block aspect-video w-full border-0 bg-black"
+                  onLoad={() => setModalMediaReady(true)}
+                  className={`relative z-[1] block h-full w-full border-0 transition-opacity duration-200 ${
+                    modalMediaReady ? 'opacity-100' : 'opacity-0'
+                  }`}
                 />
               ) : activeVideo.driveVideoId ? (
                 <iframe
@@ -900,7 +929,10 @@ export default function App() {
                   title={activeVideo.project.title}
                   allow="autoplay; fullscreen"
                   allowFullScreen
-                  className="block aspect-video w-full border-0 bg-black"
+                  onLoad={() => setModalMediaReady(true)}
+                  className={`relative z-[1] block h-full w-full border-0 transition-opacity duration-200 ${
+                    modalMediaReady ? 'opacity-100' : 'opacity-0'
+                  }`}
                 />
               ) : activeVideo.facebookEmbedUrl ? (
                 <iframe
@@ -909,7 +941,10 @@ export default function App() {
                   title={activeVideo.project.title}
                   allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
                   allowFullScreen
-                  className="block aspect-video w-full border-0 bg-black"
+                  onLoad={() => setModalMediaReady(true)}
+                  className={`relative z-[1] block h-full w-full border-0 transition-opacity duration-200 ${
+                    modalMediaReady ? 'opacity-100' : 'opacity-0'
+                  }`}
                 />
               ) : null}
             </div>
