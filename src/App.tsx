@@ -218,22 +218,22 @@ export default function App() {
                 className="block h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
             ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(ellipse_at_center,rgba(45,212,191,0.18),rgba(5,18,24,1)_72%)] px-[16px] text-center">
-                <span className="mt-[64px] text-[12px] font-semibold tracking-[0.06em] text-[#9ec6d1] uppercase">
+              <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(ellipse_at_center,rgba(45,212,191,0.18),rgba(5,18,24,1)_72%)] px-[8px] text-center sm:px-[16px]">
+                <span className="mt-[46px] text-[10px] font-semibold tracking-[0.05em] text-[#9ec6d1] uppercase sm:mt-[64px] sm:text-[12px] sm:tracking-[0.06em]">
                   {facebookEmbedUrl ? 'Facebook Reel' : project.category}
                 </span>
               </div>
             )}
             {isCustomDriveCover ? (
               <span className="absolute inset-0 bg-black/10 transition-colors group-hover:bg-black/25">
-                <span className="absolute top-[32.8%] left-1/2 flex h-[18.5%] w-[15.2%] -translate-x-1/2 items-center justify-center rounded-[10px] border-[1.5px] border-cyan-200/80 bg-[#061820]/95 text-gold shadow-[0_0_24px_rgba(45,212,191,0.45)] transition-transform group-hover:scale-105">
+                <span className="absolute top-[32.8%] left-1/2 flex h-[18.5%] w-[15.2%] -translate-x-1/2 items-center justify-center rounded-[8px] border-[1.5px] border-cyan-200/80 bg-[#061820]/95 text-gold shadow-[0_0_24px_rgba(45,212,191,0.45)] transition-transform group-hover:scale-105 sm:rounded-[10px]">
                   <Play className="ml-[2px] h-[55%] w-[55%] fill-current" aria-hidden="true" />
                 </span>
               </span>
             ) : (
               <span className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors group-hover:bg-black/35">
-                <span className="flex h-[56px] w-[56px] items-center justify-center rounded-full border border-cyan-200/70 bg-[#061820]/80 text-gold shadow-[0_0_24px_rgba(45,212,191,0.45)] backdrop-blur-sm transition-transform group-hover:scale-110">
-                  <Play className="ml-[3px] h-[24px] w-[24px] fill-current" aria-hidden="true" />
+                <span className="flex h-[38px] w-[38px] items-center justify-center rounded-full border border-cyan-200/70 bg-[#061820]/80 text-gold shadow-[0_0_20px_rgba(45,212,191,0.45)] backdrop-blur-sm transition-transform group-hover:scale-110 sm:h-[56px] sm:w-[56px] sm:shadow-[0_0_24px_rgba(45,212,191,0.45)]">
+                  <Play className="ml-[2px] h-[16px] w-[16px] fill-current sm:ml-[3px] sm:h-[24px] sm:w-[24px]" aria-hidden="true" />
                 </span>
               </span>
             )}
@@ -257,14 +257,14 @@ export default function App() {
             {project.category}
           </div>
         )}
-        <div className="flex flex-1 flex-col p-[14px] sm:p-[16px]">
-          <h3 className="mb-[6px] font-display text-[1.04em] font-bold leading-[1.22] text-white sm:mb-[8px] sm:text-[1.12em]">
+        <div className="flex flex-1 flex-col p-[10px] sm:p-[16px]">
+          <h3 className="mb-[5px] break-words font-display text-[0.83rem] font-bold leading-[1.25] text-white sm:mb-[8px] sm:text-[1.12em] sm:leading-[1.2]">
             {project.title}
           </h3>
           {project.description && (
-            <p className="mb-[8px] text-[14px] text-[#c7dde4] sm:text-[15px]">{project.description}</p>
+            <p className="mb-[6px] text-[12px] leading-[1.35] text-[#c7dde4] sm:mb-[8px] sm:text-[15px]">{project.description}</p>
           )}
-          <p className="mt-auto border-t border-cyan-100/15 pt-[8px] text-[13px] text-[#d6edf3] sm:pt-[10px] sm:text-[14px]">
+          <p className="mt-auto border-t border-cyan-100/15 pt-[6px] text-[11px] leading-[1.3] text-[#d6edf3] sm:pt-[10px] sm:text-[14px]">
             <b className="text-gold">My role: </b>
             {project.role}
           </p>
@@ -545,7 +545,7 @@ export default function App() {
                         </button>
                       )}
                     </div>
-                    <div className="grid grid-cols-1 gap-[16px] sm:grid-cols-2 md:gap-[22px] lg:grid-cols-3">
+                    <div className="grid grid-cols-2 gap-[12px] sm:gap-[18px] md:gap-[22px] lg:grid-cols-3">
                       {visible.map((project, index) => renderProjectCard(project, index))}
                     </div>
                   </div>
@@ -553,11 +553,11 @@ export default function App() {
               })}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-[16px] sm:grid-cols-2 md:gap-[22px] lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-[12px] sm:gap-[18px] md:gap-[22px] lg:grid-cols-3">
               {filteredProjects.length > 0 ? (
                 filteredProjects.map((project, index) => renderProjectCard(project, index))
               ) : (
-                <p className="text-mute">Work in this category is coming soon.</p>
+                <p className="col-span-2 text-mute lg:col-span-3">Work in this category is coming soon.</p>
               )}
             </div>
           )}
